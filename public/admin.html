@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Administrativo — TurnoSimple</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-inner">
+            <a href="index.html" class="brand">
+                <span class="brand-badge">TS</span>
+                <span>TurnoSimple</span>
+            </a>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">Inicio</a>
+                <a href="reservar.html" class="nav-link">Portal Cliente</a>
+                <a href="registro.html" class="nav-link">Registrar Negocio</a>
+                <button type="button" id="logout-btn" class="btn btn-outline btn-sm" style="display: none;">Cerrar Sesión</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <!-- Vista de Login -->
+        <div id="login-view" style="max-width: 460px; margin: 1.5rem auto;">
+            <div class="card">
+                <h2 style="margin-bottom: 0.35rem;">Acceso para Dueños de Negocio</h2>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.25rem;">
+                    Administra tus citas, servicios, horarios y descarga tu código QR.
+                </p>
+
+                <form id="login-form">
+                    <div class="form-group">
+                        <label class="form-label">Correo electrónico</label>
+                        <input type="email" id="login-email" class="form-control" placeholder="carlos@elestilo.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Contraseña</label>
+                        <input type="password" id="login-pass" class="form-control" placeholder="123456" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Entrar al Panel</button>
+                </form>
+
+                <hr style="border: none; border-top: 1px solid var(--border); margin: 1.25rem 0;">
+                <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.6rem;">
+                    Acceso rápido de demostración (1 clic):
+                </p>
+                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="demoLogin('carlos@elestilo.com', '123456')">
+                        Barbería El Estilo
+                    </button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="demoLogin('sofia@clinicasonrisa.com', '123456')">
+                        Clínica Sonrisa
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vista del Dashboard -->
+        <div id="dashboard-view" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+                <div>
+                    <span class="badge badge-primary" id="dash-cat">Negocio</span>
+                    <h1 id="dash-biz-name" style="font-size: 1.75rem; margin-top: 0.25rem;">Panel de Control</h1>
+                </div>
+                <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+                    <a id="dash-public-link" href="#" target="_blank" class="btn btn-outline">Abrir Vista Pública</a>
+                    <button type="button" class="btn btn-primary" onclick="loadDashboard()">Actualizar Agenda</button>
+                </div>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">Citas para Hoy</div>
+                    <div class="kpi-value" id="kpi-hoy">0</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Pendientes</div>
+                    <div class="kpi-value" id="kpi-pendientes" style="color: var(--warning);">0</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Confirmadas</div>
+                    <div class="kpi-value" id="kpi-confirmadas" style="color: var(--primary);">0</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Ingresos Estimados</div>
+                    <div class="kpi-value" id="kpi-ingresos" style="color: var(--success);">$0.00</div>
+                </div>
+            </div>
+
+            <div class="tabs">
+                <button type="button" class="tab-btn active" onclick="switchTab('tab-citas', this)">Agenda de Citas</button>
+                <button type="button" class="tab-btn" onclick="switchTab('tab-servicios', this)">Mis Servicios</button>
+                <button type="button" class="tab-btn" onclick="switchTab('tab-horarios', this)">Horarios</button>
+                <button type="button" class="tab-btn" onclick="switchTab('tab-qr', this)">Código QR del Negocio</button>
+            </div>
+
+            <!-- Tab 1: Citas -->
+            <div id="tab-citas" class="tab-panel card">
+                <div class="card-header">
+                    <h3>Citas Agendadas</h3>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Fecha y Hora</th>
+                                <th>Cliente</th>
+                                <th>Servicio</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="citas-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tab 2: Servicios -->
+            <div id="tab-servicios" class="tab-panel" style="display: none;">
+                <div class="grid-2" style="align-items: start;">
+                    <div class="card">
+                        <h3 style="margin-bottom: 1rem;">Agregar Nuevo Servicio</h3>
+                        <form id="new-service-form">
+                            <div class="form-group">
+                                <label class="form-label">Nombre del servicio *</label>
+                                <input type="text" id="srv-nombre" class="form-control" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Descripción</label>
+                                <input type="text" id="srv-desc" class="form-control">
+                            </div>
+                            <div class="grid-2">
+                                <div class="form-group">
+                                    <label class="form-label">Duración (min)</label>
+                                    <input type="number" id="srv-dur" class="form-control" value="30" min="10" step="5" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Precio ($)</label>
+                                    <input type="number" id="srv-precio" class="form-control" value="10.00" min="0" step="0.50" required>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Guardar Servicio</button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <h3 style="margin-bottom: 1rem;">Catálogo Actual</h3>
+                        <div id="admin-services-list"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 3: Horarios -->
+            <div id="tab-horarios" class="tab-panel card" style="display: none;">
+                <h3 style="margin-bottom: 0.35rem;">Horarios Semanales de Atención</h3>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.25rem;">
+                    Activa o desactiva los días laborales y ajusta las horas de apertura y cierre.
+                </p>
+                <form id="horarios-form">
+                    <div id="horarios-list"></div>
+                    <button type="submit" class="btn btn-primary" style="margin-top: 1rem;">Guardar Horarios</button>
+                </form>
+            </div>
+
+            <!-- Tab 4: QR -->
+            <div id="tab-qr" class="tab-panel card" style="display: none; max-width: 480px; margin: 0 auto; text-align: center;">
+                <h3 style="margin-bottom: 0.35rem;">Código QR Exclusivo de tu Negocio</h3>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.25rem;">
+                    Imprímelo y colócalo en tu mostrador o compártelo en redes sociales para que tus clientes reserven directo.
+                </p>
+                <div class="qr-box" style="margin-bottom: 1.25rem;">
+                    <canvas id="admin-qr-canvas"></canvas>
+                    <small id="admin-qr-url" style="margin-top: 0.75rem; color: var(--text-muted); word-break: break-all;"></small>
+                </div>
+                <div style="display: flex; gap: 0.75rem; justify-content: center;">
+                    <button type="button" class="btn btn-primary" onclick="downloadQr()">Descargar QR (PNG)</button>
+                    <button type="button" class="btn btn-outline" onclick="window.print()">Imprimir Cartel</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        TurnoSimple &copy; 2026 &mdash; Plataforma de Gestión de Citas y Códigos QR
+    </footer>
+
+    <script src="js/qr.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+        let session = TurnoApp.getSession();
+
+        function switchTab(tabId, btn) {
+            document.querySelectorAll(".tab-panel").forEach(p => p.style.display = "none");
+            document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+            document.getElementById(tabId).style.display = "block";
+            btn.classList.add("active");
+        }
+
+        async function demoLogin(email, password) {
+            document.getElementById("login-email").value = email;
+            document.getElementById("login-pass").value = password;
+            await performLogin(email, password);
+        }
+
+        async function performLogin(email, password) {
+            const res = await TurnoApp.post("auth/login", { email, password });
+            if (!res.ok) {
+                TurnoApp.showToast(res.error || "Credenciales incorrectas");
+                return;
+            }
+            session = { token: res.token, usuario: res.usuario, negocio: res.negocio };
+            TurnoApp.setSession(session);
+            showDashboard();
+        }
+
+        document.getElementById("login-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            await performLogin(
+                document.getElementById("login-email").value.trim(),
+                document.getElementById("login-pass").value
+            );
+        });
+
+        document.getElementById("logout-btn").addEventListener("click", () => {
+            TurnoApp.clearSession();
+            session = null;
+            document.getElementById("dashboard-view").style.display = "none";
+            document.getElementById("logout-btn").style.display = "none";
+            document.getElementById("login-view").style.display = "block";
+        });
+
+        async function showDashboard() {
+            if (!session || !session.negocio) return;
+            document.getElementById("login-view").style.display = "none";
+            document.getElementById("dashboard-view").style.display = "block";
+            document.getElementById("logout-btn").style.display = "inline-flex";
+            await loadDashboard();
+        }
+
+        async function loadDashboard() {
+            const res = await TurnoApp.get("admin/dashboard", { negocio_id: session.negocio.id });
+            if (!res.ok) return;
+
+            const n = res.negocio;
+            document.getElementById("dash-cat").textContent = n.categoria_nombre;
+            document.getElementById("dash-biz-name").textContent = n.nombre;
+            const publicUrl = `reservar.html?negocio=${encodeURIComponent(n.slug)}`;
+            document.getElementById("dash-public-link").href = publicUrl;
+
+            const fullBookingUrl = TurnoApp.bookingUrlForSlug(n.slug);
+            document.getElementById("admin-qr-url").textContent = fullBookingUrl;
+            TurnoQR.render(document.getElementById("admin-qr-canvas"), fullBookingUrl, { size: 230, dark: n.color_primario || "#0f172a" });
+
+            document.getElementById("kpi-hoy").textContent = res.stats.citas_hoy;
+            document.getElementById("kpi-pendientes").textContent = res.stats.pendientes;
+            document.getElementById("kpi-confirmadas").textContent = res.stats.confirmadas;
+            document.getElementById("kpi-ingresos").textContent = `$${Number(res.stats.ingresos_estimados).toFixed(2)}`;
+
+            const tbody = document.getElementById("citas-tbody");
+            if (!res.citas.length) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Aún no hay citas registradas.</td></tr>`;
+            } else {
+                tbody.innerHTML = res.citas.map(c => `
+                    <tr>
+                        <td><strong>${c.codigo_reserva}</strong></td>
+                        <td>${c.fecha}<br><small style="color: var(--text-muted);">${c.hora_inicio} - ${c.hora_fin}</small></td>
+                        <td>${c.cliente_nombre}<br><small style="color: var(--text-muted);">📞 ${c.cliente_telefono}</small></td>
+                        <td>${c.servicio_nombre}<br><small style="color: var(--text-muted);">$${Number(c.servicio_precio).toFixed(2)}</small></td>
+                        <td><span class="badge badge-${c.estado}">${c.estado.toUpperCase()}</span></td>
+                        <td>
+                            <div style="display: flex; gap: 0.35rem; flex-wrap: wrap;">
+                                ${c.estado === 'pendiente' ? `<button class="btn btn-primary btn-sm" onclick="changeStatus(${c.id}, 'confirmada')">Confirmar</button>` : ''}
+                                ${c.estado !== 'completada' && c.estado !== 'cancelada' ? `<button class="btn btn-success btn-sm" onclick="changeStatus(${c.id}, 'completada')">Completar</button>` : ''}
+                                ${c.estado !== 'cancelada' && c.estado !== 'completada' ? `<button class="btn btn-danger btn-sm" onclick="changeStatus(${c.id}, 'cancelada')">Cancelar</button>` : ''}
+                            </div>
+                        </td>
+                    </tr>
+                `).join("");
+            }
+
+            const srvBox = document.getElementById("admin-services-list");
+            srvBox.innerHTML = res.servicios.map(s => `
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--border);">
+                    <div>
+                        <strong style="${s.activo ? '' : 'text-decoration: line-through; color: var(--text-muted);'}">${s.nombre}</strong>
+                        <div style="font-size: 0.82rem; color: var(--text-muted);">${s.duracion_minutos} min &bull; $${Number(s.precio).toFixed(2)}</div>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="toggleService(${s.id})">
+                        ${s.activo ? 'Desactivar' : 'Activar'}
+                    </button>
+                </div>
+            `).join("");
+
+            const horBox = document.getElementById("horarios-list");
+            horBox.innerHTML = res.horarios.map(h => `
+                <div class="horario-row" data-dia="${h.dia_semana}"
+                     style="display: grid; grid-template-columns: 140px auto 130px 130px; gap: 0.75rem; align-items: center; padding: 0.6rem 0; border-bottom: 1px solid var(--border);">
+                    <strong>${DIAS[h.dia_semana]}</strong>
+                    <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.88rem;">
+                        <input type="checkbox" class="hor-activo" ${h.activo ? 'checked' : ''}> Abierto
+                    </label>
+                    <input type="time" class="form-control hor-inicio" value="${String(h.hora_inicio).slice(0,5)}">
+                    <input type="time" class="form-control hor-fin" value="${String(h.hora_fin).slice(0,5)}">
+                </div>
+            `).join("");
+        }
+
+        async function changeStatus(citaId, estado) {
+            const res = await TurnoApp.post("admin/citas/estado", { cita_id: citaId, estado });
+            if (res.ok) {
+                TurnoApp.showToast(`Cita marcada como ${estado}`);
+                loadDashboard();
+            }
+        }
+
+        async function toggleService(servicioId) {
+            const res = await TurnoApp.post("admin/servicios", { action: "toggle", servicio_id: servicioId });
+            if (res.ok) {
+                TurnoApp.showToast("Estado del servicio actualizado");
+                loadDashboard();
+            }
+        }
+
+        document.getElementById("new-service-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const res = await TurnoApp.post("admin/servicios", {
+                action: "create",
+                negocio_id: session.negocio.id,
+                nombre: document.getElementById("srv-nombre").value.trim(),
+                descripcion: document.getElementById("srv-desc").value.trim(),
+                duracion_minutos: parseInt(document.getElementById("srv-dur").value, 10),
+                precio: parseFloat(document.getElementById("srv-precio").value)
+            });
+            if (res.ok) {
+                e.target.reset();
+                TurnoApp.showToast("Servicio agregado correctamente");
+                loadDashboard();
+            }
+        });
+
+        document.getElementById("horarios-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const horarios = Array.from(document.querySelectorAll(".horario-row")).map(r => ({
+                dia_semana: parseInt(r.dataset.dia, 10),
+                activo: r.querySelector(".hor-activo").checked ? 1 : 0,
+                hora_inicio: r.querySelector(".hor-inicio").value,
+                hora_fin: r.querySelector(".hor-fin").value
+            }));
+            const res = await TurnoApp.post("admin/horarios", {
+                negocio_id: session.negocio.id,
+                horarios
+            });
+            if (res.ok) {
+                TurnoApp.showToast("Horarios guardados");
+                loadDashboard();
+            }
+        });
+
+        function downloadQr() {
+            const canvas = document.getElementById("admin-qr-canvas");
+            const link = document.createElement("a");
+            link.download = `QR-${session.negocio.slug}.png`;
+            link.href = canvas.toDataURL("image/png");
+            link.click();
+        }
+
+        if (session && session.negocio) {
+            showDashboard();
+        }
+    </script>
+</body>
+</html>

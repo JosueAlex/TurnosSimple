@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registrar Negocio — TurnoSimple</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-inner">
+            <a href="index.html" class="brand">
+                <span class="brand-badge">TS</span>
+                <span>TurnoSimple</span>
+            </a>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">Inicio</a>
+                <a href="reservar.html" class="nav-link">Reservar Cita</a>
+                <a href="registro.html" class="nav-link active">Registrar Negocio</a>
+                <a href="admin.html" class="btn btn-primary btn-sm">Panel Administrativo</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container" style="max-width: 820px;">
+        <h1 class="section-title">Registra tu Negocio en TurnoSimple</h1>
+        <p class="section-subtitle">
+            Crea tu cuenta de administrador, configura tus primeros servicios y obtén de inmediato tu enlace y código QR de reservas.
+        </p>
+
+        <form id="register-form" class="card">
+            <h3 style="margin-bottom: 1rem; color: var(--primary);">1. Datos del Administrador</h3>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">Nombre completo *</label>
+                    <input type="text" id="dueno_nombre" class="form-control" placeholder="Ej. Andrea Morales" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Correo electrónico *</label>
+                    <input type="email" id="email" class="form-control" placeholder="andrea@minegocio.com" required>
+                </div>
+            </div>
+            <div class="form-group" style="max-width: 360px;">
+                <label class="form-label">Contraseña de acceso *</label>
+                <input type="password" id="password" class="form-control" placeholder="Mínimo 6 caracteres" minlength="4" required>
+            </div>
+
+            <hr style="border: none; border-top: 1px solid var(--border); margin: 1.5rem 0;">
+
+            <h3 style="margin-bottom: 1rem; color: var(--primary);">2. Información del Negocio</h3>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">Nombre comercial *</label>
+                    <input type="text" id="negocio_nombre" class="form-control" placeholder="Ej. Studio Nails & Spa" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Categoría *</label>
+                    <select id="categoria_id" class="form-control"></select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Descripción breve</label>
+                <input type="text" id="descripcion" class="form-control" placeholder="Ej. Especialistas en cuidado personal y atención personalizada">
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">Dirección</label>
+                    <input type="text" id="direccion" class="form-control" placeholder="Ej. Calle Principal #25, San Miguel">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Teléfono / WhatsApp</label>
+                    <input type="text" id="telefono" class="form-control" placeholder="Ej. +503 7000-0000">
+                </div>
+            </div>
+            <div class="form-group" style="max-width: 200px;">
+                <label class="form-label">Color de marca</label>
+                <input type="color" id="color_primario" class="form-control" value="#2563eb" style="height: 42px; padding: 4px;">
+            </div>
+
+            <hr style="border: none; border-top: 1px solid var(--border); margin: 1.5rem 0;">
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h3 style="color: var(--primary);">3. Servicios Iniciales</h3>
+                <button type="button" id="add-service-btn" class="btn btn-outline btn-sm">+ Agregar Servicio</button>
+            </div>
+            <div id="services-list"></div>
+
+            <div style="margin-top: 1.75rem; display: flex; justify-content: flex-end; gap: 0.75rem;">
+                <a href="index.html" class="btn btn-outline">Cancelar</a>
+                <button type="submit" class="btn btn-primary">Crear Negocio y Generar QR</button>
+            </div>
+        </form>
+    </main>
+
+    <footer>
+        TurnoSimple &copy; 2026 &mdash; Plataforma de Gestión de Citas y Códigos QR
+    </footer>
+
+    <script src="js/app.js"></script>
+    <script>
+        const servicesList = document.getElementById("services-list");
+
+        function addServiceRow(nombre = "", duracion = 30, precio = 10) {
+            const row = document.createElement("div");
+            row.className = "service-row";
+            row.style.cssText = "display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 0.6rem; margin-bottom: 0.75rem; align-items: center;";
+            row.innerHTML = `
+                <input type="text" class="form-control srv-nombre" placeholder="Nombre del servicio" value="${nombre}" required>
+                <input type="number" class="form-control srv-duracion" placeholder="Minutos" min="10" step="5" value="${duracion}" required>
+                <input type="number" class="form-control srv-precio" placeholder="Precio ($)" min="0" step="0.50" value="${precio}" required>
+                <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">✕</button>
+            `;
+            servicesList.appendChild(row);
+        }
+
+        document.getElementById("add-service-btn").addEventListener("click", () => addServiceRow());
+
+        async function init() {
+            addServiceRow("Consulta / Servicio Base", 30, 12.00);
+            addServiceRow("Servicio Premium", 45, 20.00);
+            const res = await TurnoApp.get("categorias");
+            if (res.ok) {
+                const sel = document.getElementById("categoria_id");
+                sel.innerHTML = res.categorias.map(c => `<option value="${c.id}">${c.nombre}</option>`).join("");
+            }
+        }
+
+        document.getElementById("register-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const servicios = Array.from(document.querySelectorAll(".service-row")).map(r => ({
+                nombre: r.querySelector(".srv-nombre").value.trim(),
+                duracion_minutos: parseInt(r.querySelector(".srv-duracion").value, 10) || 30,
+                precio: parseFloat(r.querySelector(".srv-precio").value) || 0
+            })).filter(s => s.nombre);
+
+            const payload = {
+                dueno_nombre: document.getElementById("dueno_nombre").value.trim(),
+                email: document.getElementById("email").value.trim(),
+                password: document.getElementById("password").value,
+                negocio_nombre: document.getElementById("negocio_nombre").value.trim(),
+                categoria_id: parseInt(document.getElementById("categoria_id").value, 10),
+                descripcion: document.getElementById("descripcion").value.trim(),
+                direccion: document.getElementById("direccion").value.trim(),
+                telefono: document.getElementById("telefono").value.trim(),
+                color_primario: document.getElementById("color_primario").value,
+                servicios
+            };
+
+            const res = await TurnoApp.post("negocios/registro", payload);
+            if (!res.ok) {
+                TurnoApp.showToast(res.error || "Error al registrar negocio");
+                return;
+            }
+            TurnoApp.setSession({
+                token: res.token,
+                usuario: res.usuario,
+                negocio: res.negocio
+            });
+            TurnoApp.showToast("¡Negocio registrado con éxito!");
+            setTimeout(() => {
+                window.location.href = "admin.html";
+            }, 600);
+        });
+
+        init();
+    </script>
+</body>
+</html>

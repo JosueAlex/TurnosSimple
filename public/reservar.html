@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reservar Cita — TurnoSimple</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-inner">
+            <a href="index.html" class="brand">
+                <span class="brand-badge">TS</span>
+                <span>TurnoSimple</span>
+            </a>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">Inicio</a>
+                <a href="reservar.html" class="nav-link active">Reservar Cita</a>
+                <a href="registro.html" class="nav-link">Registrar Negocio</a>
+                <a href="admin.html" class="btn btn-primary btn-sm">Panel Administrativo</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container" style="max-width: 920px;">
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                <div>
+                    <span class="badge badge-primary" id="biz-category">Portal de Reservas</span>
+                    <h1 id="biz-name" style="font-size: 1.65rem; margin-top: 0.35rem;">Selecciona un Negocio</h1>
+                    <p id="biz-desc" style="color: var(--text-muted); font-size: 0.92rem;"></p>
+                </div>
+                <div style="min-width: 240px;">
+                    <label class="form-label" style="font-size: 0.8rem;">Cambiar de negocio</label>
+                    <select id="biz-selector" class="form-control"></select>
+                </div>
+            </div>
+        </div>
+
+        <div id="booking-workspace" class="grid-2" style="align-items: start;">
+            <!-- Paso 1 y 2 -->
+            <div class="card">
+                <h3 style="margin-bottom: 0.85rem;">1. Elige un Servicio</h3>
+                <div id="services-container"></div>
+
+                <h3 style="margin: 1.4rem 0 0.75rem;">2. Fecha y Horario Disponible</h3>
+                <div class="form-group">
+                    <label class="form-label">Fecha de la cita</label>
+                    <input type="date" id="booking-date" class="form-control">
+                </div>
+                <div id="slots-container">
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">Selecciona un servicio y fecha para ver horarios.</p>
+                </div>
+            </div>
+
+            <!-- Paso 3: Datos del cliente -->
+            <div class="card">
+                <h3 style="margin-bottom: 0.85rem;">3. Tus Datos para Confirmar</h3>
+                <div id="summary-pill" style="background: var(--primary-light); padding: 0.85rem; border-radius: 10px; margin-bottom: 1.1rem; font-size: 0.9rem;">
+                    Selecciona un servicio y una hora disponible a la izquierda.
+                </div>
+
+                <form id="booking-form">
+                    <div class="form-group">
+                        <label class="form-label">Tu nombre completo *</label>
+                        <input type="text" id="cliente_nombre" class="form-control" placeholder="Ej. Luis Fernando Gómez" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Teléfono / WhatsApp *</label>
+                        <input type="text" id="cliente_telefono" class="form-control" placeholder="Ej. 7890-1234" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Correo electrónico (opcional)</label>
+                        <input type="email" id="cliente_email" class="form-control" placeholder="cliente@correo.com">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Notas adicionales (opcional)</label>
+                        <input type="text" id="notas" class="form-control" placeholder="Alguna preferencia o comentario">
+                    </div>
+                    <button type="submit" id="confirm-btn" class="btn btn-primary" style="width: 100%;" disabled>
+                        Confirmar Reserva
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Ticket de Confirmación con QR -->
+        <div id="ticket-card" class="card" style="display: none; max-width: 520px; margin: 0 auto; text-align: center;">
+            <span class="badge badge-completada" style="margin-bottom: 0.75rem;">¡Cita Confirmada!</span>
+            <h2 id="tk-biz" style="margin-bottom: 0.25rem;"></h2>
+            <p id="tk-dir" style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.25rem;"></p>
+
+            <div class="qr-box" style="margin-bottom: 1.25rem;">
+                <canvas id="tk-qr"></canvas>
+                <div style="margin-top: 0.75rem; font-size: 1.2rem; font-weight: 800; letter-spacing: 0.05em;" id="tk-code"></div>
+                <small style="color: var(--text-muted);">Presenta este código QR al llegar al establecimiento</small>
+            </div>
+
+            <div style="text-align: left; background: #f8fafc; padding: 1rem; border-radius: 10px; font-size: 0.92rem; margin-bottom: 1.25rem;">
+                <div><strong>Cliente:</strong> <span id="tk-client"></span></div>
+                <div><strong>Servicio:</strong> <span id="tk-service"></span></div>
+                <div><strong>Fecha:</strong> <span id="tk-date"></span></div>
+                <div><strong>Horario:</strong> <span id="tk-time"></span></div>
+                <div><strong>Total estimado:</strong> $<span id="tk-price"></span></div>
+            </div>
+
+            <div style="display: flex; gap: 0.75rem; justify-content: center;" class="no-print">
+                <button type="button" class="btn btn-outline" onclick="window.print()">Imprimir Comprobante</button>
+                <button type="button" class="btn btn-primary" onclick="location.reload()">Agendar Otra Cita</button>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        TurnoSimple &copy; 2026 &mdash; Plataforma de Gestión de Citas y Códigos QR
+    </footer>
+
+    <script src="js/qr.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        let currentSlug = "";
+        let selectedService = null;
+        let selectedSlot = null;
+
+        function todayIso() {
+            const d = new Date();
+            const offset = d.getTimezoneOffset();
+            const local = new Date(d.getTime() - offset * 60000);
+            return local.toISOString().split("T")[0];
+        }
+
+        async function init() {
+            const dateInput = document.getElementById("booking-date");
+            dateInput.min = todayIso();
+            dateInput.value = todayIso();
+
+            const listRes = await TurnoApp.get("negocios");
+            const selector = document.getElementById("biz-selector");
+            if (listRes.ok && listRes.negocios.length) {
+                selector.innerHTML = listRes.negocios.map(n => `<option value="${n.slug}">${n.nombre}</option>`).join("");
+                const params = new URLSearchParams(window.location.search);
+                const requestedSlug = params.get("negocio");
+                currentSlug = (requestedSlug && listRes.negocios.some(n => n.slug === requestedSlug))
+                    ? requestedSlug
+                    : listRes.negocios[0].slug;
+                selector.value = currentSlug;
+                await loadBusiness(currentSlug);
+            }
+
+            selector.addEventListener("change", async (e) => {
+                currentSlug = e.target.value;
+                selectedService = null;
+                selectedSlot = null;
+                updateSummary();
+                await loadBusiness(currentSlug);
+            });
+
+            dateInput.addEventListener("change", loadSlots);
+        }
+
+        async function loadBusiness(slug) {
+            const res = await TurnoApp.get(`negocios/${slug}`);
+            if (!res.ok) return;
+            const n = res.negocio;
+            document.getElementById("biz-category").textContent = n.categoria_nombre;
+            document.getElementById("biz-name").textContent = n.nombre;
+            document.getElementById("biz-desc").textContent = `${n.descripcion || ''} ${n.direccion ? '• 📍 ' + n.direccion : ''}`;
+
+            const srvBox = document.getElementById("services-container");
+            srvBox.innerHTML = res.servicios.map(s => `
+                <div class="service-option" data-id="${s.id}" onclick='selectService(${JSON.stringify(s)})'>
+                    <div>
+                        <div style="font-weight: 700;">${s.nombre}</div>
+                        <small style="color: var(--text-muted);">${s.descripcion || 'Atención profesional'} &bull; ${s.duracion_minutos} min</small>
+                    </div>
+                    <div style="font-weight: 800; color: var(--primary); font-size: 1.05rem;">
+                        $${Number(s.precio).toFixed(2)}
+                    </div>
+                </div>
+            `).join("");
+
+            if (res.servicios.length > 0) {
+                selectService(res.servicios[0]);
+            }
+        }
+
+        function selectService(srv) {
+            selectedService = srv;
+            selectedSlot = null;
+            document.querySelectorAll(".service-option").forEach(el => {
+                el.classList.toggle("selected", Number(el.dataset.id) === Number(srv.id));
+            });
+            updateSummary();
+            loadSlots();
+        }
+
+        async function loadSlots() {
+            const fecha = document.getElementById("booking-date").value;
+            const box = document.getElementById("slots-container");
+            if (!currentSlug || !selectedService || !fecha) return;
+
+            box.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem;">Consultando disponibilidad...</p>`;
+            const res = await TurnoApp.get("horarios-disponibles", {
+                slug: currentSlug,
+                fecha,
+                servicio_id: selectedService.id
+            });
+
+            if (!res.ok || !res.slots.length) {
+                box.innerHTML = `<p style="color: var(--warning); font-size: 0.9rem;">No hay horarios disponibles para esta fecha (negocio cerrado o agenda llena).</p>`;
+                return;
+            }
+
+            box.innerHTML = `<div class="slots-grid">${res.slots.map(sl => `
+                <button type="button" class="slot-btn" ${sl.disponible ? '' : 'disabled'}
+                        onclick="selectSlot('${sl.hora_inicio}', '${sl.hora_fin}', this)">
+                    ${sl.hora_inicio}
+                </button>
+            `).join("")}</div>`;
+        }
+
+        function selectSlot(inicio, fin, btn) {
+            selectedSlot = { inicio, fin };
+            document.querySelectorAll(".slot-btn").forEach(b => b.classList.remove("selected"));
+            btn.classList.add("selected");
+            updateSummary();
+        }
+
+        function updateSummary() {
+            const pill = document.getElementById("summary-pill");
+            const btn = document.getElementById("confirm-btn");
+            const fecha = document.getElementById("booking-date").value;
+            if (selectedService && selectedSlot && fecha) {
+                pill.innerHTML = `
+                    <strong>Resumen:</strong> ${selectedService.nombre}<br>
+                    <strong>Fecha y hora:</strong> ${fecha} de ${selectedSlot.inicio} a ${selectedSlot.fin}<br>
+                    <strong>Valor:</strong> $${Number(selectedService.precio).toFixed(2)} (${selectedService.duracion_minutos} min)
+                `;
+                btn.disabled = false;
+            } else if (selectedService) {
+                pill.innerHTML = `Servicio elegido: <strong>${selectedService.nombre}</strong>. Ahora elige una hora disponible.`;
+                btn.disabled = true;
+            } else {
+                pill.textContent = "Selecciona un servicio y una hora disponible a la izquierda.";
+                btn.disabled = true;
+            }
+        }
+
+        document.getElementById("booking-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (!selectedService || !selectedSlot) return;
+
+            const payload = {
+                slug: currentSlug,
+                servicio_id: selectedService.id,
+                fecha: document.getElementById("booking-date").value,
+                hora_inicio: selectedSlot.inicio,
+                cliente_nombre: document.getElementById("cliente_nombre").value.trim(),
+                cliente_telefono: document.getElementById("cliente_telefono").value.trim(),
+                cliente_email: document.getElementById("cliente_email").value.trim(),
+                notas: document.getElementById("notas").value.trim()
+            };
+
+            const res = await TurnoApp.post("citas", payload);
+            if (!res.ok) {
+                TurnoApp.showToast(res.error || "No se pudo completar la reserva");
+                loadSlots();
+                return;
+            }
+
+            const r = res.reserva;
+            document.getElementById("booking-workspace").style.display = "none";
+            document.getElementById("ticket-card").style.display = "block";
+            document.getElementById("tk-biz").textContent = r.negocio_nombre;
+            document.getElementById("tk-dir").textContent = r.negocio_direccion || "";
+            document.getElementById("tk-code").textContent = r.codigo_reserva;
+            document.getElementById("tk-client").textContent = `${r.cliente_nombre} (${r.cliente_telefono})`;
+            document.getElementById("tk-service").textContent = r.servicio_nombre;
+            document.getElementById("tk-date").textContent = r.fecha;
+            document.getElementById("tk-time").textContent = `${r.hora_inicio} - ${r.hora_fin}`;
+            document.getElementById("tk-price").textContent = Number(r.servicio_precio).toFixed(2);
+
+            TurnoQR.render(document.getElementById("tk-qr"), `TURNOSIMPLE:${r.codigo_reserva}|${r.fecha}|${r.hora_inicio}`, { size: 200 });
+            TurnoApp.showToast("¡Cita reservada exitosamente!");
+        });
+
+        init();
+    </script>
+</body>
+</html>
